@@ -1,0 +1,42 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: src/Estoque.API/Dockerfile
+    container_name: estoque-api
+    ports:
+      - "5000:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Host=db;Port=5432;Database=estoque;Username=postgres;Password=postgres
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - estoque-network
+
+  db:
+    image: postgres:16
+    container_name: estoque-db
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=estoque
+    ports:
+      - "5434:5432"
+    volumes:
+      - estoque-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - estoque-network
+
+volumes:
+  estoque-data:
+
+networks:
+  estoque-network:
+    driver: bridge
